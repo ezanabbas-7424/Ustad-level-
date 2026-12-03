@@ -130,7 +130,7 @@
       width: 44px; height: 44px; border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #fef08a, #f59e0b 55%, #b45309 100%);
       box-shadow: 0 4px 12px rgba(0,0,0,0.6), inset 0 2px 4px rgba(255,255,255,0.7);
-      position: absolute; transition: transform 0.06s linear, background 0.2s;
+      position: absolute; transition: background 0.2s;
     }
     .bubble.level-ok {
       background: radial-gradient(circle at 35% 30%, #a7f3d0, #10b981 55%, #047857 100%);
@@ -151,7 +151,7 @@
     .vial-bubble-h {
       width: 48px; height: 44px; border-radius: 22px;
       background: radial-gradient(circle at 50% 30%, #fef08a, #f59e0b 65%, #b45309);
-      position: absolute; transition: transform 0.06s linear;
+      position: absolute;
     }
     .vial-v {
       width: 56px; height: 155px; border-radius: 28px;
@@ -167,7 +167,7 @@
     .vial-bubble-v {
       width: 44px; height: 48px; border-radius: 22px;
       background: radial-gradient(circle at 30% 40%, #fef08a, #f59e0b 65%, #b45309);
-      position: absolute; transition: transform 0.06s linear;
+      position: absolute;
     }
     /* Readouts */
     .readouts {
@@ -450,7 +450,8 @@
 
   <script>
     const state = {
-      rawX: 0, rawY: 0,
+      targetX: 0, targetY: 0,
+      currentX: 0, currentY: 0,
       calX: parseFloat(localStorage.getItem('ustad_calX') || '0'),
       calY: parseFloat(localStorage.getItem('ustad_calY') || '0'),
       zeroX: 0, zeroY: 0,
@@ -491,9 +492,8 @@
           if (e.gamma !== null && e.beta !== null) {
             state.sensorActive = true;
             $('sensorBanner').classList.add('hidden');
-            state.rawX = Math.max(-90, Math.min(90, e.gamma));
-            state.rawY = Math.max(-90, Math.min(90, e.beta));
-            updateUI();
+            state.targetX = Math.max(-90, Math.min(90, e.gamma));
+            state.targetY = Math.max(-90, Math.min(90, e.beta));
           }
         });
         $('sensorStatus').textContent = 'Sensors listening... phone ko hilayein.';
@@ -508,20 +508,17 @@
 
     // Sim sliders
     $('simX').addEventListener('input', e => {
-      state.rawX = parseFloat(e.target.value);
-      $('simXLabel').textContent = state.rawX.toFixed(1) + '°';
-      updateUI();
+      state.targetX = parseFloat(e.target.value);
+      $('simXLabel').textContent = state.targetX.toFixed(1) + '°';
     });
     $('simY').addEventListener('input', e => {
-      state.rawY = parseFloat(e.target.value);
-      $('simYLabel').textContent = state.rawY.toFixed(1) + '°';
-      updateUI();
+      state.targetY = parseFloat(e.target.value);
+      $('simYLabel').textContent = state.targetY.toFixed(1) + '°';
     });
     $('resetSimBtn').addEventListener('click', () => {
-      state.rawX = 0; state.rawY = 0;
+      state.targetX = 0; state.targetY = 0;
       $('simX').value = 0; $('simY').value = 0;
       $('simXLabel').textContent = '0°'; $('simYLabel').textContent = '0°';
-      updateUI();
     });
 
     // Hold, Zero, Precision
@@ -535,16 +532,14 @@
         state.zeroX = 0; state.zeroY = 0;
         $('zeroBtn').classList.remove('active');
       } else {
-        state.zeroX = state.rawX - state.calX;
-        state.zeroY = state.rawY - state.calY;
+        state.zeroX = state.currentX - state.calX;
+        state.zeroY = state.currentY - state.calY;
         $('zeroBtn').classList.add('active');
       }
-      updateUI();
     });
     $('precBtn').addEventListener('click', () => {
       state.precision = state.precision === 1 ? 2 : 1;
       $('precBtn').classList.toggle('active', state.precision === 2);
-      updateUI();
     });
 
     // Sound Beep
@@ -580,32 +575,26 @@
       state.calX = 0; state.calY = 0;
       localStorage.removeItem('ustad_calX'); localStorage.removeItem('ustad_calY');
       $('calModal').classList.remove('open');
-      updateUI();
     });
     $('calActionBtn').addEventListener('click', () => {
       if (state.calStep === 1) {
-        state.calTempX = state.rawX;
-        state.calTempY = state.rawY;
+        state.calTempX = state.currentX;
+        state.calTempY = state.currentY;
         state.calStep = 2;
         $('calStepText').innerHTML = 'Step 2: Ab phone ko usi jagah <b>180° ghumayein (rotate)</b> aur <b>"Capture Step 2"</b> dabayein.';
         $('calActionBtn').textContent = 'Capture Step 2';
       } else {
-        state.calX = (state.calTempX + state.rawX) / 2;
-        state.calY = (state.calTempY + state.rawY) / 2;
+        state.calX = (state.calTempX + state.currentX) / 2;
+        state.calY = (state.calTempY + state.currentY) / 2;
         localStorage.setItem('ustad_calX', state.calX);
         localStorage.setItem('ustad_calY', state.calY);
         $('calModal').classList.remove('open');
-        updateUI();
       }
     });
 
     // Slope Calculator Events
     $('slopeToggle').addEventListener('change', e => {
       $('slopeBody').classList.toggle('open', e.target.checked);
-      updateUI();
-    });
-    ['lengthInput', 'lengthUnit', 'slopeAxis', 'resultUnit'].forEach(id => {
-      $(id).addEventListener('input', updateUI);
     });
 
     function toMeters(val, unit) {
@@ -617,10 +606,22 @@
       return meters * (factors[unit] || 1);
     }
 
+    // Smooth Animation Loop (LERP) for buttery smooth bubble movement
+    function animate() {
+      if (!state.hold) {
+        // LERP factor (0.15 = smooth & responsive glide)
+        const smoothing = 0.15;
+        state.currentX += (state.targetX - state.currentX) * smoothing;
+        state.currentY += (state.targetY - state.currentY) * smoothing;
+      }
+
+      updateUI();
+      requestAnimationFrame(animate);
+    }
+
     function updateUI() {
-      if (state.hold) return;
-      const x = (state.rawX - state.calX) - state.zeroX;
-      const y = (state.rawY - state.calY) - state.zeroY;
+      const x = (state.currentX - state.calX) - state.zeroX;
+      const y = (state.currentY - state.calY) - state.zeroY;
       const total = Math.hypot(x, y);
       const isOk = total <= 0.25;
 
@@ -696,7 +697,8 @@
       triggerBeep(total);
     }
 
-    updateUI();
+    // Start Smooth Animation Loop
+    requestAnimationFrame(animate);
   </script>
 </body>
 </html>
