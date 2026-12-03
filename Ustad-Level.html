@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Ustad Level — Bubble Level, Angle Finder & Slope Calculator</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: #2a3958;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-glow: rgba(245, 158, 11, 0.25);
+      --green: #10b981;
+      --green-glow: rgba(16, 185, 129, 0.35);
+      --red: #ef4444;
+      --blue: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+      user-select: none;
+    }
+    .app {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      display: grid; place-items: center; font-weight: 900; color: #0b1120; font-size: 18px;
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+    .brand-text h1 { font-size: 17px; font-weight: 800; letter-spacing: 0.3px; }
+    .brand-text span { font-size: 11px; color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; }
+    .header-actions { display: flex; gap: 8px; }
+    .icon-btn {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .icon-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(245, 158, 11, 0.12); }
+    .sensor-banner {
+      background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; gap: 10px;
+    }
+    .sensor-banner button {
+      background: var(--blue); color: #0b1120; border: none; border-radius: 8px;
+      padding: 6px 12px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap;
+    }
+    .tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      background: var(--surface); padding: 6px; border-radius: 14px; border: 1px solid var(--border);
+    }
+    .tab {
+      background: transparent; border: none; color: var(--muted); padding: 9px 4px;
+      border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; transition: 0.2s;
+    }
+    .tab.active { background: var(--accent); color: #0b1120; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      padding: 16px; position: relative;
+    }
+    .status-row {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
+    }
+    .badge {
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px;
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+    }
+    .badge.level-ok {
+      background: rgba(16, 185, 129, 0.18); color: var(--green); border-color: var(--green);
+      box-shadow: 0 0 12px var(--green-glow);
+    }
+    .raise-hint { font-size: 12px; font-weight: 700; color: var(--accent); }
+    .instrument-area {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 250px;
+    }
+    /* Surface Bullseye */
+    .bullseye {
+      width: 220px; height: 220px; border-radius: 50%;
+      background: radial-gradient(circle, #17233c 0%, #0d1526 100%);
+      border: 3px solid var(--border); position: relative;
+      box-shadow: inset 0 0 25px rgba(0,0,0,0.7);
+      display: grid; place-items: center;
+    }
+    .bullseye.level-ok { border-color: var(--green); box-shadow: inset 0 0 25px rgba(0,0,0,0.7), 0 0 20px var(--green-glow); }
+    .ring {
+      position: absolute; border-radius: 50%; border: 1px dashed rgba(148, 163, 184, 0.35);
+      pointer-events: none;
+    }
+    .ring-1 { width: 54px; height: 54px; border-style: solid; border-color: rgba(245, 158, 11, 0.6); }
+    .ring-2 { width: 115px; height: 115px; }
+    .ring-3 { width: 175px; height: 175px; }
+    .cross-h, .cross-v {
+      position: absolute; background: rgba(148, 163, 184, 0.25); pointer-events: none;
+    }
+    .cross-h { width: 100%; height: 1px; }
+    .cross-v { width: 1px; height: 100%; }
+    .bubble {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fef08a, #f59e0b 55%, #b45309 100%);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.6), inset 0 2px 4px rgba(255,255,255,0.7);
+      position: absolute; transition: transform 0.06s linear, background 0.2s;
+    }
+    .bubble.level-ok {
+      background: radial-gradient(circle at 35% 30%, #a7f3d0, #10b981 55%, #047857 100%);
+    }
+    /* Vial Level */
+    .vials-wrap { width: 100%; display: flex; flex-direction: column; gap: 18px; align-items: center; }
+    .vial-h {
+      width: 100%; height: 56px; border-radius: 28px;
+      background: linear-gradient(180deg, #0d1526, #1b2844, #0d1526);
+      border: 2px solid var(--border); position: relative; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .vial-markers {
+      position: absolute; width: 54px; height: 100%;
+      border-left: 2px solid rgba(255,255,255,0.75); border-right: 2px solid rgba(255,255,255,0.75);
+      z-index: 2; pointer-events: none;
+    }
+    .vial-bubble-h {
+      width: 48px; height: 44px; border-radius: 22px;
+      background: radial-gradient(circle at 50% 30%, #fef08a, #f59e0b 65%, #b45309);
+      position: absolute; transition: transform 0.06s linear;
+    }
+    .vial-v {
+      width: 56px; height: 155px; border-radius: 28px;
+      background: linear-gradient(90deg, #0d1526, #1b2844, #0d1526);
+      border: 2px solid var(--border); position: relative; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .vial-markers-v {
+      position: absolute; height: 54px; width: 100%;
+      border-top: 2px solid rgba(255,255,255,0.75); border-bottom: 2px solid rgba(255,255,255,0.75);
+      z-index: 2; pointer-events: none;
+    }
+    .vial-bubble-v {
+      width: 44px; height: 48px; border-radius: 22px;
+      background: radial-gradient(circle at 30% 40%, #fef08a, #f59e0b 65%, #b45309);
+      position: absolute; transition: transform 0.06s linear;
+    }
+    /* Readouts */
+    .readouts {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 14px;
+    }
+    .readout-box {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; text-align: center;
+    }
+    .readout-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .readout-val { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    /* Controls Row */
+    .controls-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px;
+    }
+    .ctrl-btn {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      padding: 10px 6px; border-radius: 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .ctrl-btn.active { background: var(--accent); color: #0b1120; border-color: var(--accent); }
+    /* Slope Calculator */
+    .slope-header {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .slope-title { font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .switch {
+      position: relative; width: 46px; height: 26px; display: inline-block;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider-round {
+      position: absolute; cursor: pointer; inset: 0; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 26px; transition: 0.25s;
+    }
+    .slider-round:before {
+      content: ""; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px;
+      background: var(--muted); border-radius: 50%; transition: 0.25s;
+    }
+    input:checked + .slider-round { background: rgba(245, 158, 11, 0.25); border-color: var(--accent); }
+    input:checked + .slider-round:before { transform: translateX(20px); background: var(--accent); }
+    .slope-body { margin-top: 14px; display: none; flex-direction: column; gap: 12px; }
+    .slope-body.open { display: flex; }
+    .input-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px; }
+    .field-group { display: flex; flex-direction: column; gap: 4px; }
+    .field-group label { font-size: 11px; color: var(--muted); font-weight: 700; }
+    input[type="number"], select {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      padding: 10px 12px; border-radius: 10px; font-size: 14px; font-weight: 700; width: 100%;
+    }
+    .slope-result {
+      background: linear-gradient(135deg, rgba(245,158,11,0.14), rgba(16,185,129,0.08));
+      border: 1px solid var(--accent); border-radius: 14px; padding: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .slope-result-val { font-size: 22px; font-weight: 900; color: var(--accent); }
+    .slope-result-sub { font-size: 12px; color: var(--text); font-weight: 600; margin-top: 2px; }
+    /* Manual Simulator for Desktop Testing */
+    .sim-box { font-size: 12px; color: var(--muted); }
+    .sim-sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .hidden { display: none !important; }
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none;
+      place-items: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      padding: 20px; max-width: 400px; width: 100%; display: flex; flex-direction: column; gap: 14px;
+    }
+    .modal h2 { font-size: 18px; font-weight: 800; }
+    .modal p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .modal-btns { display: flex; gap: 8px; justify-content: flex-end; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo">UL</div>
+        <div class="brand-text">
+          <h1>Ustad Level</h1>
+          <span>Mistri Precision Suite</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="soundBtn" title="Guidance Beep">🔊 Sound</button>
+        <button class="icon-btn" id="calBtn" title="180° Flip Calibration">⚖️ Calibrate</button>
+      </div>
+    </header>
+
+    <div class="sensor-banner" id="sensorBanner">
+      <span id="sensorStatus">Mobile sensors ko activate karne ke liye button dabayein.</span>
+      <button id="enableSensorsBtn">Start Sensors</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-mode="surface">Surface</button>
+      <button class="tab" data-mode="vial">Vial / Saal</button>
+      <button class="tab" data-mode="angle">Angle</button>
+      <button class="tab" data-mode="pitch">Roof Pitch</button>
+    </div>
+
+    <div class="card">
+      <div class="status-row">
+        <span class="badge" id="levelBadge">CHECKING...</span>
+        <span class="raise-hint" id="raiseHint">—</span>
+      </div>
+
+      <!-- Mode 1: Surface -->
+      <div class="instrument-area" id="view-surface">
+        <div class="bullseye" id="bullseye">
+          <div class="cross-h"></div>
+          <div class="cross-v"></div>
+          <div class="ring ring-3"></div>
+          <div class="ring ring-2"></div>
+          <div class="ring ring-1"></div>
+          <div class="bubble" id="surfaceBubble"></div>
+        </div>
+      </div>
+
+      <!-- Mode 2: Vial / Plumb -->
+      <div class="instrument-area hidden" id="view-vial">
+        <div class="vials-wrap">
+          <div style="width:100%">
+            <div style="font-size:11px;color:var(--muted);margin-bottom:4px;font-weight:700;">HORIZONTAL (FARSH / SHELF)</div>
+            <div class="vial-h">
+              <div class="vial-markers"></div>
+              <div class="vial-bubble-h" id="vialBubbleH"></div>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:4px;font-weight:700;text-align:center;">PLUMB / SAAL (DEEWAR)</div>
+            <div class="vial-v" style="margin:0 auto;">
+              <div class="vial-markers-v"></div>
+              <div class="vial-bubble-v" id="vialBubbleV"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode 3: Angle Finder -->
+      <div class="instrument-area hidden" id="view-angle">
+        <svg width="230" height="150" viewBox="0 0 240 150">
+          <path d="M 20 130 A 100 100 0 0 1 220 130" fill="none" stroke="#2a3958" stroke-width="10" stroke-linecap="round"/>
+          <line x1="20" y1="130" x2="220" y2="130" stroke="#475569" stroke-width="2" stroke-dasharray="4 4"/>
+          <line id="angleNeedle" x1="120" y1="130" x2="120" y2="35" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="120" cy="130" r="8" fill="#f8fafc"/>
+        </svg>
+        <div style="font-size:34px;font-weight:900;color:var(--accent);" id="bigAngleText">0.0°</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px;" id="relAngleSub">Relative Zero: 0.0°</div>
+      </div>
+
+      <!-- Mode 4: Roof Pitch -->
+      <div class="instrument-area hidden" id="view-pitch">
+        <svg width="240" height="145" viewBox="0 0 240 145">
+          <polygon id="roofPoly" points="25,125 215,125 215,75" fill="rgba(245,158,11,0.18)" stroke="#f59e0b" stroke-width="3"/>
+          <line x1="20" y1="125" x2="220" y2="125" stroke="#94a3b8" stroke-width="2"/>
+        </svg>
+        <div style="display:flex;gap:18px;text-align:center;">
+          <div>
+            <div style="font-size:11px;color:var(--muted);font-weight:700;">ROOF PITCH</div>
+            <div style="font-size:26px;font-weight:900;color:var(--accent);" id="pitchRatio">0.0 / 12</div>
+          </div>
+          <div>
+            <div style="font-size:11px;color:var(--muted);font-weight:700;">GRADE %</div>
+            <div style="font-size:26px;font-weight:900;color:var(--green);" id="gradePct">0.0%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="readouts">
+        <div class="readout-box">
+          <div class="readout-label">X-Axis (Roll)</div>
+          <div class="readout-val" id="readoutX">0.0°</div>
+        </div>
+        <div class="readout-box">
+          <div class="readout-label">Y-Axis (Pitch)</div>
+          <div class="readout-val" id="readoutY">0.0°</div>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <button class="ctrl-btn" id="holdBtn">⏸ HOLD</button>
+        <button class="ctrl-btn" id="zeroBtn">🎯 ZERO</button>
+        <button class="ctrl-btn" id="precBtn">0.1° / 0.01°</button>
+      </div>
+    </div>
+
+    <!-- Optional Slope / Drop Calculator -->
+    <div class="card">
+      <div class="slope-header">
+        <div class="slope-title">📐 Slope / Drop Calculator <span style="font-size:11px;color:var(--muted);font-weight:600;">(Optional)</span></div>
+        <label class="switch">
+          <input type="checkbox" id="slopeToggle" />
+          <span class="slider-round"></span>
+        </label>
+      </div>
+      <div class="slope-body" id="slopeBody">
+        <div class="input-grid">
+          <div class="field-group">
+            <label>Cheez ki Lambai (Length)</label>
+            <input type="number" id="lengthInput" value="10" min="0" step="any" />
+          </div>
+          <div class="field-group">
+            <label>Length Unit</label>
+            <select id="lengthUnit">
+              <option value="ft" selected>Feet (ft)</option>
+              <option value="in">Inches (in)</option>
+              <option value="sootar">Sootar (سوُتر)</option>
+              <option value="cm">Centimeters (cm)</option>
+              <option value="mm">Millimeters (mm)</option>
+            </select>
+          </div>
+        </div>
+        <div class="input-grid">
+          <div class="field-group">
+            <label>Axis Select</label>
+            <select id="slopeAxis">
+              <option value="max">Max Tilt (Zyada Dhalwan)</option>
+              <option value="x">X-Axis (Left / Right)</option>
+              <option value="y">Y-Axis (Front / Back)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>Result Unit (Jawab)</label>
+            <select id="resultUnit">
+              <option value="in">Inches (in)</option>
+              <option value="sootar">Sootar (سوُتر)</option>
+              <option value="mm" selected>Millimeters (mm)</option>
+              <option value="cm">Centimeters (cm)</option>
+              <option value="ft">Feet (ft)</option>
+            </select>
+          </div>
+        </div>
+        <div class="slope-result">
+          <div>
+            <div style="font-size:11px;color:var(--muted);font-weight:700;">TOTAL SLOPE / DROP</div>
+            <div class="slope-result-val" id="slopeDropVal">0.00 mm</div>
+            <div class="slope-result-sub" id="slopeDirectionText">Bilkul seedha hai (Level OK)</div>
+          </div>
+          <div style="text-align:right;font-size:12px;color:var(--muted);">
+            <div id="slopeAngleUsed">Angle: 0.0°</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Desktop / Manual Test Controls -->
+    <div class="card sim-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Manual Test / Simulation Sliders</strong>
+        <button class="icon-btn" id="resetSimBtn" style="padding:4px 8px;font-size:11px;">Reset 0°</button>
+      </div>
+      <div class="sim-sliders">
+        <div>
+          <label>Tilt X: <span id="simXLabel">0°</span></label>
+          <input type="range" id="simX" min="-45" max="45" step="0.1" value="0" />
+        </div>
+        <div>
+          <label>Tilt Y: <span id="simYLabel">0°</span></label>
+          <input type="range" id="simY" min="-45" max="45" step="0.1" value="0" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 180° Flip Calibration Modal -->
+  <div class="modal-backdrop" id="calModal">
+    <div class="modal">
+      <h2>⚖️ 180° Flip Calibration</h2>
+      <p id="calStepText">Step 1: Phone ko kisi bhi satah (surface) par rakhein aur <b>"Capture Step 1"</b> dabayein.</p>
+      <div class="modal-btns">
+        <button class="icon-btn" id="calResetBtn">Reset Factory</button>
+        <button class="icon-btn" id="calCloseBtn">Close</button>
+        <button class="icon-btn active" id="calActionBtn">Capture Step 1</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      rawX: 0, rawY: 0,
+      calX: parseFloat(localStorage.getItem('ustad_calX') || '0'),
+      calY: parseFloat(localStorage.getItem('ustad_calY') || '0'),
+      zeroX: 0, zeroY: 0,
+      hold: false,
+      precision: 1,
+      mode: 'surface',
+      sound: false,
+      sensorActive: false,
+      calStep: 1,
+      calTempX: 0, calTempY: 0
+    };
+
+    const $ = id => document.getElementById(id);
+
+    // Tabs
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.mode = btn.dataset.mode;
+        ['surface', 'vial', 'angle', 'pitch'].forEach(m => {
+          $('view-' + m).classList.toggle('hidden', m !== state.mode);
+        });
+      });
+    });
+
+    // Sensors
+    async function enableSensors() {
+      try {
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          const perm = await DeviceOrientationEvent.requestPermission();
+          if (perm !== 'granted') {
+            $('sensorStatus').textContent = 'Permission denied. Manual sliders use karein.';
+            return;
+          }
+        }
+        window.addEventListener('deviceorientation', e => {
+          if (e.gamma !== null && e.beta !== null) {
+            state.sensorActive = true;
+            $('sensorBanner').classList.add('hidden');
+            state.rawX = Math.max(-90, Math.min(90, e.gamma));
+            state.rawY = Math.max(-90, Math.min(90, e.beta));
+            updateUI();
+          }
+        });
+        $('sensorStatus').textContent = 'Sensors listening... phone ko hilayein.';
+      } catch (err) {
+        $('sensorStatus').textContent = 'Sensor error: Manual sliders use karein.';
+      }
+    }
+    $('enableSensorsBtn').addEventListener('click', enableSensors);
+    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') {
+      enableSensors();
+    }
+
+    // Sim sliders
+    $('simX').addEventListener('input', e => {
+      state.rawX = parseFloat(e.target.value);
+      $('simXLabel').textContent = state.rawX.toFixed(1) + '°';
+      updateUI();
+    });
+    $('simY').addEventListener('input', e => {
+      state.rawY = parseFloat(e.target.value);
+      $('simYLabel').textContent = state.rawY.toFixed(1) + '°';
+      updateUI();
+    });
+    $('resetSimBtn').addEventListener('click', () => {
+      state.rawX = 0; state.rawY = 0;
+      $('simX').value = 0; $('simY').value = 0;
+      $('simXLabel').textContent = '0°'; $('simYLabel').textContent = '0°';
+      updateUI();
+    });
+
+    // Hold, Zero, Precision
+    $('holdBtn').addEventListener('click', () => {
+      state.hold = !state.hold;
+      $('holdBtn').classList.toggle('active', state.hold);
+      $('holdBtn').textContent = state.hold ? '▶ RESUME' : '⏸ HOLD';
+    });
+    $('zeroBtn').addEventListener('click', () => {
+      if (state.zeroX !== 0 || state.zeroY !== 0) {
+        state.zeroX = 0; state.zeroY = 0;
+        $('zeroBtn').classList.remove('active');
+      } else {
+        state.zeroX = state.rawX - state.calX;
+        state.zeroY = state.rawY - state.calY;
+        $('zeroBtn').classList.add('active');
+      }
+      updateUI();
+    });
+    $('precBtn').addEventListener('click', () => {
+      state.precision = state.precision === 1 ? 2 : 1;
+      $('precBtn').classList.toggle('active', state.precision === 2);
+      updateUI();
+    });
+
+    // Sound Beep
+    let audioCtx = null, lastBeep = 0;
+    $('soundBtn').addEventListener('click', () => {
+      state.sound = !state.sound;
+      $('soundBtn').classList.toggle('active', state.sound);
+      if (state.sound && !audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    });
+    function triggerBeep(totalDeg) {
+      if (!state.sound || !audioCtx || totalDeg > 5) return;
+      const now = Date.now();
+      const interval = totalDeg <= 0.2 ? 180 : Math.max(220, totalDeg * 160);
+      if (now - lastBeep < interval) return;
+      lastBeep = now;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.frequency.value = totalDeg <= 0.2 ? 880 : 520;
+      gain.gain.value = 0.08;
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + 0.05);
+    }
+
+    // Calibration Modal
+    $('calBtn').addEventListener('click', () => {
+      state.calStep = 1;
+      $('calStepText').innerHTML = 'Step 1: Phone ko kisi bhi satah par rakhein aur <b>"Capture Step 1"</b> dabayein.';
+      $('calActionBtn').textContent = 'Capture Step 1';
+      $('calModal').classList.add('open');
+    });
+    $('calCloseBtn').addEventListener('click', () => $('calModal').classList.remove('open'));
+    $('calResetBtn').addEventListener('click', () => {
+      state.calX = 0; state.calY = 0;
+      localStorage.removeItem('ustad_calX'); localStorage.removeItem('ustad_calY');
+      $('calModal').classList.remove('open');
+      updateUI();
+    });
+    $('calActionBtn').addEventListener('click', () => {
+      if (state.calStep === 1) {
+        state.calTempX = state.rawX;
+        state.calTempY = state.rawY;
+        state.calStep = 2;
+        $('calStepText').innerHTML = 'Step 2: Ab phone ko usi jagah <b>180° ghumayein (rotate)</b> aur <b>"Capture Step 2"</b> dabayein.';
+        $('calActionBtn').textContent = 'Capture Step 2';
+      } else {
+        state.calX = (state.calTempX + state.rawX) / 2;
+        state.calY = (state.calTempY + state.rawY) / 2;
+        localStorage.setItem('ustad_calX', state.calX);
+        localStorage.setItem('ustad_calY', state.calY);
+        $('calModal').classList.remove('open');
+        updateUI();
+      }
+    });
+
+    // Slope Calculator Events
+    $('slopeToggle').addEventListener('change', e => {
+      $('slopeBody').classList.toggle('open', e.target.checked);
+      updateUI();
+    });
+    ['lengthInput', 'lengthUnit', 'slopeAxis', 'resultUnit'].forEach(id => {
+      $(id).addEventListener('input', updateUI);
+    });
+
+    function toMeters(val, unit) {
+      const factors = { m: 1, cm: 0.01, mm: 0.001, ft: 0.3048, in: 0.0254, sootar: 0.003175 };
+      return val * (factors[unit] || 1);
+    }
+    function fromMeters(meters, unit) {
+      const factors = { m: 1, cm: 100, mm: 1000, ft: 1 / 0.3048, in: 1 / 0.0254, sootar: 1 / 0.003175 };
+      return meters * (factors[unit] || 1);
+    }
+
+    function updateUI() {
+      if (state.hold) return;
+      const x = (state.rawX - state.calX) - state.zeroX;
+      const y = (state.rawY - state.calY) - state.zeroY;
+      const total = Math.hypot(x, y);
+      const isOk = total <= 0.25;
+
+      $('readoutX').textContent = x.toFixed(state.precision) + '°';
+      $('readoutY').textContent = y.toFixed(state.precision) + '°';
+
+      const badge = $('levelBadge');
+      badge.textContent = isOk ? '✓ LEVEL OK' : 'OUT OF LEVEL';
+      badge.classList.toggle('level-ok', isOk);
+
+      // Raise Direction
+      if (isOk) {
+        $('raiseHint').textContent = 'Bilkul Seedha ✓';
+      } else {
+        const dirs = [];
+        if (Math.abs(x) > 0.25) dirs.push(x > 0 ? 'Left Side Uthayein ↑' : 'Right Side Uthayein ↑');
+        if (Math.abs(y) > 0.25) dirs.push(y > 0 ? 'Top Edge Uthayein ↑' : 'Bottom Edge Uthayein ↑');
+        $('raiseHint').textContent = dirs.join(' | ');
+      }
+
+      // Surface Bubble
+      const maxPx = 82;
+      const bx = Math.max(-maxPx, Math.min(maxPx, (x / 15) * maxPx));
+      const by = Math.max(-maxPx, Math.min(maxPx, (y / 15) * maxPx));
+      $('surfaceBubble').style.transform = `translate(${bx}px, ${by}px)`;
+      $('surfaceBubble').classList.toggle('level-ok', isOk);
+      $('bullseye').classList.toggle('level-ok', isOk);
+
+      // Vials
+      const vx = Math.max(-110, Math.min(110, (x / 15) * 110));
+      const vy = Math.max(-48, Math.min(48, (y / 15) * 48));
+      $('vialBubbleH').style.transform = `translateX(${vx}px)`;
+      $('vialBubbleV').style.transform = `translateY(${vy}px)`;
+
+      // Angle Finder
+      const primaryAngle = Math.min(90, Math.abs(Math.abs(x) >= Math.abs(y) ? x : y));
+      $('bigAngleText').textContent = primaryAngle.toFixed(state.precision) + '°';
+      $('relAngleSub').textContent = (state.zeroX || state.zeroY) ? 'Relative Zero Active' : 'Absolute Angle';
+      const rad = (primaryAngle * Math.PI) / 180;
+      const nx = 120 + 95 * Math.cos(Math.PI - rad);
+      const ny = 130 - 95 * Math.sin(Math.PI - rad);
+      $('angleNeedle').setAttribute('x2', nx.toFixed(1));
+      $('angleNeedle').setAttribute('y2', ny.toFixed(1));
+
+      // Roof Pitch
+      const slopeRad = (Math.min(60, primaryAngle) * Math.PI) / 180;
+      const riseIn12 = Math.tan(slopeRad) * 12;
+      const gradePct = Math.tan(slopeRad) * 100;
+      $('pitchRatio').textContent = riseIn12.toFixed(1) + ' / 12';
+      $('gradePct').textContent = gradePct.toFixed(1) + '%';
+      const roofY = Math.max(25, 125 - Math.tan(slopeRad) * 190);
+      $('roofPoly').setAttribute('points', `25,125 215,125 215,${roofY.toFixed(1)}`);
+
+      // Slope Calculator
+      if ($('slopeToggle').checked) {
+        const lenVal = Math.max(0, parseFloat($('lengthInput').value) || 0);
+        const lenUnit = $('lengthUnit').value;
+        const axis = $('slopeAxis').value;
+        const resUnit = $('resultUnit').value;
+        let deg = total;
+        if (axis === 'x') deg = Math.abs(x);
+        if (axis === 'y') deg = Math.abs(y);
+
+        const lenMeters = toMeters(lenVal, lenUnit);
+        const dropMeters = lenMeters * Math.sin((Math.min(89.9, deg) * Math.PI) / 180);
+        const dropOut = fromMeters(dropMeters, resUnit);
+        const unitLabels = { mm: 'mm', cm: 'cm', in: 'inches', ft: 'feet', sootar: 'sootar' };
+        $('slopeDropVal').textContent = `${dropOut.toFixed(2)} ${unitLabels[resUnit]}`;
+        $('slopeAngleUsed').textContent = `Angle: ${deg.toFixed(state.precision)}°`;
+        $('slopeDirectionText').textContent = deg <= 0.2 ? 'Bilkul seedha hai (Level OK)' : `Neechi side ko ${dropOut.toFixed(2)} ${unitLabels[resUnit]} upar uthayein`;
+      }
+
+      triggerBeep(total);
+    }
+
+    updateUI();
+  </script>
+</body>
+</html>
